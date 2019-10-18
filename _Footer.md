@@ -1,1 +1,1 @@
-PAL Technlogies Ltd
+&copy; 2019 PAL Technlogies Ltd
