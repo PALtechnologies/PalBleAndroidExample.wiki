@@ -48,3 +48,32 @@ The all also demonstrates how the `connectForDelete()` method may be used to cle
 To reduce the risk of the accidental deletion of data, it is implemented as a two-stage process. Once the deletion connection has been established the `onDeleteArmed()` interface method is returned. The `delete()` method should then be called upon the Activator. The `onDeleteFinished()` interface method is called once all data has been deleted.
 ##### DFU Connection
 DFU or Device Firmware Update is the mechanism by which the firmware onboard the Activator Micro may be updated wirelessly. This is demonstrated by the app where a firmware file is fetched from the mobile devices `Documents/uActivator/fw` folder. Applying new firmware to an Activator will delete the current daily summaries, but it will not delete the detailed data stored within memory.
+### Service
+`ContinuousService` is a foreground service that maintains a continuous connection to an Activator Micro and displays the real-time updating results upon a notification panel. It extends upon the `ActivatorMicroService` and allows the client to decide how to react to the different events of the Activator.
+
+The example application overrides several event methods from `ActivatorMicroService` to display messages and trigger tactile cues for the user.
+#### `onConnect`
+Called when a connection is established. This may be called more than once if the connection fails, for example if the mobile device and Activator are too far apart.
+#### `onDisconnect`
+Called when the connection is closed or fails. When this is called the library will automatically attempt to reconnect to the Activator.
+#### `onPostureEvent`
+Called each time the Activator detects a change in posture. The `EventType` has four values; `SIT_TO_STAND`, `STAND_TO_SIT`, `SIT_TO_STAND_CONFIRMED`, and `STAND_TO_SIT_CONFIRMED`. The first events are sent immediately upon posture change, the ‘confirmed’ events are sent once the individual has stayed in the new posture for five seconds.
+#### `onSitToStandConfirmed`
+Called by `onPostureEvent` for confirmed sit to stand events.
+#### `onStandToSitConfirmed`
+Called by `onPostureEvent` for confirmed stand to sit events.
+#### `onStepEvent`
+Called each time a step is detected. Please note steps with the worn leg are detected.
+#### `onSedentaryAlarm`
+The Activator Micro currently has a 30-minute sedentary alarm that is sent after 30-minutes of sitting is detected.
+#### `onEvent`
+Called each time an event is received, these may be filtered using the `EventType`. The ‘EPOCH’ type is sent each time the Activator completes a 15 second epoch.
+#### `onChageEvent`
+Called every minute when the Activator is plugged in to charge. This value should decrease from 1.0 V to 0.1 V as the Activator is charged.
+#### `onBatteryEvent`
+Called every minute when the Activator is in use. This value should decrease from 3.9 V to 3 V as the battery is drained. Below 3 V the Activator will enter a hibernation mode and cease data collection.
+#### `onSummaryUpdate`
+Called every time new summary data is retrieved. This returns the `ActivatorMicroContinuousSummaries` object which extends the `ActivatorMicroSummaries` object to include time in the current posture bout. Internally the library fetches a new summary every 15 second epoch.
+
+The example application `ContinuousService` keeps a reference to the `ActivatorMicroContinuousSummaries` instance. This is updated in real-time each time an event occurs and the example application uses this to display a sub-section of the current results in the notification panel.
+
